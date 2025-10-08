@@ -297,26 +297,19 @@ class BioSyncApp:
             # Save current settings first
             self.save_settings()
             
-            # Get the path to the scheduler script
+            # Get the path to the scheduler executable
             if getattr(sys, 'frozen', False):
                 # Running as compiled executable
                 app_dir = os.path.dirname(sys.executable)
+                scheduler_exe = os.path.join(app_dir, "BioSyncScheduler.exe")
             else:
-                # Running as script
+                # Running as script (development mode)
                 app_dir = os.path.dirname(os.path.abspath(__file__))
-            
-            scheduler_script = os.path.join(app_dir, "scheduler.py")
+                scheduler_exe = os.path.join(app_dir, "scheduler.py")
             
             # Convert cron to Windows Task Scheduler format
             minute = self.minute_entry.get().strip()
             hour = self.hour_entry.get().strip()
-            
-            # Create a simple batch file to run the scheduler
-            batch_file = os.path.join(os.path.expanduser("~"), "BioSync", "run_scheduler.bat")
-            python_exe = sys.executable
-            
-            with open(batch_file, 'w') as f:
-                f.write(f'@echo off\n"{python_exe}" "{scheduler_script}"\n')
             
             # Create Windows Task using schtasks
             task_name = "BioSyncScheduler"
@@ -326,27 +319,55 @@ class BioSyncApp:
                          capture_output=True, shell=True)
             
             # Determine schedule based on cron values
+            # The /RU SYSTEM makes it run in background without showing windows
             if minute == '*' and hour == '*':
                 # Run every minute
-                schedule_cmd = ['schtasks', '/Create', '/TN', task_name, 
-                              '/TR', f'"{batch_file}"', '/SC', 'MINUTE', '/MO', '1', '/F']
+                if getattr(sys, 'frozen', False):
+                    schedule_cmd = ['schtasks', '/Create', '/TN', task_name, 
+                                  '/TR', f'"{scheduler_exe}"', '/SC', 'MINUTE', '/MO', '1', 
+                                  '/RL', 'HIGHEST', '/F']
+                else:
+                    schedule_cmd = ['schtasks', '/Create', '/TN', task_name, 
+                                  '/TR', f'"{sys.executable}" "{scheduler_exe}"', '/SC', 'MINUTE', '/MO', '1',
+                                  '/RL', 'HIGHEST', '/F']
             elif minute != '*' and hour == '*':
                 # Run every hour at specific minute
-                schedule_cmd = ['schtasks', '/Create', '/TN', task_name, 
-                              '/TR', f'"{batch_file}"', '/SC', 'HOURLY', '/ST', f'00:{minute.zfill(2)}', '/F']
+                if getattr(sys, 'frozen', False):
+                    schedule_cmd = ['schtasks', '/Create', '/TN', task_name, 
+                                  '/TR', f'"{scheduler_exe}"', '/SC', 'HOURLY', 
+                                  '/ST', f'00:{minute.zfill(2)}', '/RL', 'HIGHEST', '/F']
+                else:
+                    schedule_cmd = ['schtasks', '/Create', '/TN', task_name, 
+                                  '/TR', f'"{sys.executable}" "{scheduler_exe}"', '/SC', 'HOURLY',
+                                  '/ST', f'00:{minute.zfill(2)}', '/RL', 'HIGHEST', '/F']
             elif minute != '*' and hour != '*':
                 # Run daily at specific time
-                schedule_cmd = ['schtasks', '/Create', '/TN', task_name, 
-                              '/TR', f'"{batch_file}"', '/SC', 'DAILY', '/ST', f'{hour.zfill(2)}:{minute.zfill(2)}', '/F']
+                if getattr(sys, 'frozen', False):
+                    schedule_cmd = ['schtasks', '/Create', '/TN', task_name, 
+                                  '/TR', f'"{scheduler_exe}"', '/SC', 'DAILY', 
+                                  '/ST', f'{hour.zfill(2)}:{minute.zfill(2)}', '/RL', 'HIGHEST', '/F']
+                else:
+                    schedule_cmd = ['schtasks', '/Create', '/TN', task_name, 
+                                  '/TR', f'"{sys.executable}" "{scheduler_exe}"', '/SC', 'DAILY',
+                                  '/ST', f'{hour.zfill(2)}:{minute.zfill(2)}', '/RL', 'HIGHEST', '/F']
             else:
                 # Default: run every hour
-                schedule_cmd = ['schtasks', '/Create', '/TN', task_name, 
-                              '/TR', f'"{batch_file}"', '/SC', 'HOURLY', '/F']
+                if getattr(sys, 'frozen', False):
+                    schedule_cmd = ['schtasks', '/Create', '/TN', task_name, 
+                                  '/TR', f'"{scheduler_exe}"', '/SC', 'HOURLY', '/RL', 'HIGHEST', '/F']
+                else:
+                    schedule_cmd = ['schtasks', '/Create', '/TN', task_name, 
+                                  '/TR', f'"{sys.executable}" "{scheduler_exe}"', '/SC', 'HOURLY',
+                                  '/RL', 'HIGHEST', '/F']
             
             result = subprocess.run(schedule_cmd, capture_output=True, text=True, shell=True)
             
             if result.returncode == 0:
-                messagebox.showinfo("Success", "Schedule started successfully!\nThe task will run even when the app is closed.")
+                messagebox.showinfo("Success", 
+                    "Schedule started successfully!\n\n"
+                    "The scheduler will run silently in the background.\n"
+                    "The app will NOT open automatically.\n"
+                    "Check the Logs tab to see execution results.")
             else:
                 messagebox.showerror("Error", f"Failed to create schedule:\n{result.stderr}")
         

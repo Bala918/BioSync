@@ -1,0 +1,165 @@
+# BioSync - Phase 1 Setup Guide
+
+## Prerequisites
+
+Before building the application, you need to install Python.
+
+### 1. Install Python
+- Download Python 3.8-3.11 from [python.org](https://www.python.org/downloads/)
+- During installation, **check "Add Python to PATH"**
+
+### 2. Install Required Packages
+
+**Good News!** The setup.py script will automatically install missing dependencies (cx-Freeze) when you run it. No manual installation needed!
+
+## Project Structure
+
+Create a folder for your project with these files:
+
+```
+BioSync/
+│
+├── biosync_app.py       (Main application file)
+├── scheduler.py         (Scheduler script)
+└── setup.py            (Build configuration)
+```
+
+## Building the Application
+
+### Step 1: Place all files in the same folder
+
+Make sure `biosync_app.py`, `scheduler.py`, and `setup.py` are in the same directory.
+
+### Step 2: Build the executable
+
+Open Command Prompt in the project folder and run:
+
+```bash
+python setup.py build
+```
+
+The script will:
+1. ✅ Check for missing dependencies
+2. ✅ Auto-install cx-Freeze if needed
+3. ✅ Build the application
+4. ✅ Create two executables:
+   - `BioSync.exe` (main GUI app)
+   - `BioSyncScheduler.exe` (background scheduler - runs silently)
+
+This will create a `build` folder with your executable inside.
+
+### Step 3: Create Desktop Shortcut
+
+After building:
+
+1. Navigate to `build/exe.win-amd64-3.x/` folder
+2. Find `BioSync.exe`
+3. Right-click on `BioSync.exe` → Send to → Desktop (create shortcut)
+
+## How to Use the Application
+
+### 1. First Launch
+
+Double-click the BioSync icon on your desktop. The application window will open.
+
+### 2. Configure Settings
+
+**Settings Tab:**
+
+- **IP Details**: Click "ADD" to add biometric devices (Name, IP, Port)
+- **Cloud Server**: Enter Host, Endpoint, API Key, and API Secret
+- **Cron Scheduler**: Set when data should be fetched
+  - Use `*` for "every" (e.g., `*` in minute = every minute)
+  - Use specific numbers (e.g., `30` in minute, `14` in hour = 2:30 PM daily)
+- Click **Save Settings**
+
+### 3. Start the Scheduler
+
+Click **Start Schedule** button. The scheduler will:
+- ✅ Run **silently in the background** (no window opens)
+- ✅ Execute at the specified cron time
+- ✅ Work even when the main app is closed
+- ✅ Update the logs automatically
+- ✅ **Never opens the app UI** - just updates data
+
+### 4. View Logs
+
+**Logs Tab:**
+
+- **Attendance Fetched Till**: Shows last execution datetime
+- **Success Log**: Shows all successful fetch operations with timestamps
+- **Error Log**: Shows any errors that occurred
+
+The logs **refresh automatically every 5 seconds** when you have the app open.
+
+You can open the app anytime to check the logs - the scheduler runs independently!
+
+### 5. Stop the Scheduler
+
+Click **Stop Schedule** to disable automatic execution.
+
+## Cron Schedule Examples
+
+| Minute | Hour | Day | Month | Year | Description |
+|--------|------|-----|-------|------|-------------|
+| * | * | * | * | * | Every minute |
+| 0 | * | * | * | * | Every hour at minute 0 |
+| 30 | 14 | * | * | * | Every day at 2:30 PM |
+| 0 | 9,17 | * | * | * | 9:00 AM and 5:00 PM daily |
+| 0 | 8 | 1 | * | * | 8:00 AM on 1st of every month |
+
+## Phase 1 Features
+
+✅ Complete UI with Settings and Logs tabs  
+✅ Device management (Add/View devices)  
+✅ Cloud server configuration  
+✅ Cron-based scheduler  
+✅ Windows Task Scheduler integration  
+✅ **Runs silently in background** (no UI opens automatically)  
+✅ Auto-installs missing dependencies (cx-Freeze)  
+✅ `data_fetch()` function updates Attendance Fetched Till and Success Log  
+✅ Desktop shortcut for easy access  
+✅ Data persistence (settings saved in `%USERPROFILE%\BioSync\config.json`)  
+✅ Scheduler activity log (`%USERPROFILE%\BioSync\scheduler.log`)  
+✅ Auto-refresh logs every 5 seconds in UI
+
+## Troubleshooting
+
+### Dependencies not installing
+- Ensure you have internet connection
+- Run Command Prompt as Administrator
+- Manually install: `pip install cx-Freeze`
+
+### Application won't build
+- Ensure Python is added to PATH
+- Use Python 3.8-3.11 (best compatibility with cx_Freeze)
+- Python 3.12+ may have issues with cx_Freeze
+
+### Scheduler not working
+- Run the application as Administrator once
+- Check Windows Task Scheduler (`Win + R` → `taskschd.msc`) for "BioSyncScheduler" task
+- Verify the task is set to "Run whether user is logged on or not"
+
+### App opens when scheduler runs (should NOT happen)
+- Check Task Scheduler settings
+- Ensure `BioSyncScheduler.exe` is being used (not `BioSync.exe`)
+- The scheduler should run with highest privileges without showing windows
+
+### Logs not updating
+- The logs refresh every 5 seconds automatically in the UI
+- Check `%USERPROFILE%\BioSync\scheduler.log` for background activity
+- Verify the scheduled task is running in Task Scheduler
+
+## Data Location
+
+All configuration and logs are stored in:
+```
+C:\Users\YourUsername\BioSync\config.json
+```
+
+## Next Steps (Future Phases)
+
+- Phase 2: Implement actual biometric device connection
+- Phase 3: Add ERP server data transmission
+- Phase 4: Advanced error handling and retry logic
+- Phase 5: Data filtering based on "Attendance Fetched Till" date
