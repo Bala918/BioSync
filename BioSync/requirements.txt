@@ -1,0 +1,5 @@
+tkinter
+tkcalendar
+pyzk
+requests
+cx-Freeze
